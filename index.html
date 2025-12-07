@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flow Field Particles</title>
+<style>
+  body { margin:0; overflow:hidden; background:#000; }
+  #info {
+    position:absolute; top:10px; left:10px;
+    color:white; font-family:Arial;
+    background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:6px;
+  }
+</style>
+</head>
+<body>
+
+<div id="info">Flow Field Particles — Perlin Noise Driven</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+<script>
+let particles = [];
+let flowField = [];
+let cols, rows;
+let scale = 30;
+let zoff = 0;
+let inc = 0.1;
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  cols = floor(width / scale);
+  rows = floor(height / scale);
+
+  for (let i = 0; i < 800; i++) {
+    particles.push(new Particle());
+  }
+}
+
+function draw() {
+  background(0,5);
+
+  let yoff = 0;
+  for (let y = 0; y < rows; y++) {
+    let xoff = 0;
+    for (let x = 0; x < cols; x++) {
+      let angle = noise(xoff, yoff, zoff) * TWO_PI * 4;
+      let v = p5.Vector.fromAngle(angle);
+      v.setMag(1);
+      flowField[x + y * cols] = v;
+      xoff += inc;
+    }
+    yoff += inc;
+  }
+  zoff += 0.005;
+
+  for (let p of particles) {
+    p.follow(flowField);
+    p.update();
+    p.edges();
+    p.show();
+  }
+}
+
+class Particle {
+  constructor() {
+    this.pos = createVector(random(width), random(height));
+    this.vel = createVector(0, 0);
+    this.acc = createVector(0, 0);
+    this.maxSpeed = 2;
+    this.prev = this.pos.copy();
+  }
+
+  follow(field) {
+    let x = floor(this.pos.x / scale);
+    let y = floor(this.pos.y / scale);
+    let index = x + y * cols;
+    let force = field[index];
+    this.applyForce(force);
+  }
+
+  applyForce(force) {
+    this.acc.add(force);
+  }
+
+  update() {
+    this.pos.add(this.vel);
+    this.vel.add(this.acc);
+    this.vel.limit(this.maxSpeed);
+    this.acc.mult(0);
+  }
+
+  show() {
+    stroke(180, 180, 255, 80);
+    strokeWeight(1);
+    point(this.pos.x, this.pos.y);
+  }
+
+  edges() {
+    if (this.pos.x > width) this.pos.x = 0;
+    if (this.pos.x < 0) this.pos.x = width;
+    if (this.pos.y > height) this.pos.y = 0;
+    if (this.pos.y < 0) this.pos.y = height;
+  }
+}
+</script>
+
+</body>
+</html>
